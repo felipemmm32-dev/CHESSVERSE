@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#10151f">
 <title>CHESSVERSE — O universo do xadrez</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 <style>
 :root{--bg:#0d121b;--panel:#151e2b;--panel2:#1b2737;--line:#2a394d;--text:#f2f5f9;--muted:#91a0b5;--accent:#7c5cff;--accent2:#31d6c2;--gold:#f3c969;--light:#e8edf4;--dark:#66809b;--danger:#ff637d;--good:#46d39a;--sq:clamp(38px, min(9.3vw, 10.5vh), 76px)}
 *{box-sizing:border-box}
@@ -87,7 +88,7 @@ h1{font-size:clamp(25px,3vw,36px);margin:8px 0 8px;letter-spacing:-1px}h2{font-s
 <div class="app">
 <header class="topbar">
  <div class="brand" onclick="showPage('home')"><span class="brand-mark">♞</span> CHESSVERSE</div>
- <div class="top-actions"><span class="online-pill">● UNIVERSO ATIVO</span><button class="btn small ghost" onclick="showPage('profile')">Meu perfil</button><div class="avatar">J</div></div>
+ <div class="top-actions"><span class="online-pill">● UNIVERSO ATIVO</span><button class="btn small ghost" onclick="showPage('profile')">Meu perfil</button><button class="btn small primary" id="auth-btn" onclick="openAuth('login')">Entrar</button><div class="avatar" id="user-avatar">?</div></div>
 </header>
 <div class="layout">
  <aside class="sidebar">
@@ -165,6 +166,7 @@ h1{font-size:clamp(25px,3vw,36px);margin:8px 0 8px;letter-spacing:-1px}h2{font-s
   </section>
   <section class="page" id="page-profile">
    <div class="eyebrow">SUA EVOLUÇÃO</div><h1>Perfil do jogador</h1><p class="sub">Seu progresso neste dispositivo.</p><div class="profile-grid" style="margin-top:18px"><div class="profile-box"><div class="sub">Partidas</div><h1 id="profile-games">0</h1></div><div class="profile-box"><div class="sub">Vitórias</div><h1 id="profile-wins">0</h1></div><div class="profile-box"><div class="sub">XP total</div><h1 id="profile-xp">0</h1></div></div>
+   <div class="panel" style="margin-top:14px"><h2>Conta</h2><div id="account-info" style="margin-top:10px"></div></div>
    <div class="panel" style="margin-top:14px"><h2>Personalização</h2><p class="sub">Altere o visual do tabuleiro e das peças durante suas partidas.</p><div class="form-row" style="margin-top:12px"><label class="sub">Tabuleiro <select class="field" id="board-theme" onchange="setTheme(this.value)"><option value="classic">Clássico</option><option value="blue">Azul oceano</option><option value="wood">Madeira</option><option value="purple">Roxo noturno</option></select></label><label class="sub">Peças <select class="field" id="piece-style" onchange="setPieceStyle(this.value)"><option value="unicode">Tradicionais</option><option value="bold">Alto contraste</option></select></label></div></div>
    <div class="panel" style="margin-top:12px"><h2>Configurações</h2><div class="form-row"><label class="sub"><input type="checkbox" id="sound-toggle" checked> Sons de interface</label><label class="sub"><input type="checkbox" id="motion-toggle" checked> Efeitos visuais</label></div><button class="btn danger small" style="margin-top:15px" onclick="resetStats()">Zerar estatísticas locais</button></div>
   </section>
@@ -173,6 +175,18 @@ h1{font-size:clamp(25px,3vw,36px);margin:8px 0 8px;letter-spacing:-1px}h2{font-s
 <div class="footer">CHESSVERSE · Protótipo funcional local · Português do Brasil</div>
 </div>
 <div class="toast" id="toast"></div>
+<div class="modal-back" id="auth-modal" onclick="if(event.target===this)closeAuth()"><div class="modal">
+ <div class="eyebrow">SUA CONTA</div><h2 id="auth-title">Entrar</h2>
+ <p>Salve seu progresso, entre no ranking e jogue de qualquer dispositivo.</p>
+ <div style="display:grid;gap:10px;margin:14px 0">
+  <input class="field" id="auth-user" placeholder="Nome de usuário (letras, números e _)" maxlength="20" autocomplete="username" style="display:none;width:100%">
+  <input class="field" id="auth-email" type="email" placeholder="E-mail" autocomplete="email" style="width:100%" onkeydown="if(event.key==='Enter')submitAuth()">
+  <input class="field" id="auth-pass" type="password" placeholder="Senha (mínimo 8 caracteres)" autocomplete="current-password" style="width:100%" onkeydown="if(event.key==='Enter')submitAuth()">
+ </div>
+ <div id="auth-msg" class="status" style="display:none;margin-bottom:12px"></div>
+ <div class="hero-actions"><button class="btn primary" id="auth-submit" onclick="submitAuth()">Entrar</button><button class="btn ghost" id="auth-switch" onclick="switchAuth(authTab==='login'?'signup':'login')">Criar conta</button><button class="btn ghost" onclick="closeAuth()">Cancelar</button></div>
+ <p style="margin-top:12px"><a id="auth-forgot" href="#" onclick="forgotPassword();return false" style="color:var(--accent2)">Esqueci minha senha</a></p>
+</div></div>
 <div class="modal-back" id="result-modal"><div class="modal"><div class="eyebrow">FIM DE JOGO</div><h2 id="result-title">Partida encerrada</h2><p id="result-text"></p><div class="hero-actions"><button class="btn primary" onclick="closeResult();newGame()">Jogar novamente</button><button class="btn ghost" onclick="closeResult();showPage('home')">Voltar ao início</button></div></div></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -196,7 +210,7 @@ function showPage(name){document.querySelectorAll('.page').forEach(p=>p.classLis
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2100)}
 function stats(){try{return JSON.parse(localStorage.getItem('cv_stats')||'{"games":0,"wins":0,"xp":0,"streak":1,"quiz":0,"dailyMoves":0}')}catch(e){return {games:0,wins:0,xp:0,streak:1,quiz:0,dailyMoves:0}}}
 function saveStats(s){localStorage.setItem('cv_stats',JSON.stringify(s));renderStats()}
-function renderStats(){let s=stats();$('stat-games').textContent=s.games;$('stat-wins').textContent=s.wins;$('stat-streak').textContent=s.streak+' dia';$('stat-xp').textContent=s.xp+' XP';$('profile-games').textContent=s.games;$('profile-wins').textContent=s.wins;$('profile-xp').textContent=s.xp}
+function renderStats(){let s=stats();if(profile){s=Object.assign({},s,{games:profile.games,wins:profile.wins,xp:profile.xp,streak:profile.streak})}$('stat-games').textContent=s.games;$('stat-wins').textContent=s.wins;$('stat-streak').textContent=s.streak+' dia';$('stat-xp').textContent=s.xp+' XP';$('profile-games').textContent=s.games;$('profile-wins').textContent=s.wins;$('profile-xp').textContent=s.xp;renderAccount()}
 function startGame(which){mode=which;newGame();showPage('play');$('game-title').textContent=which==='crazy'?'Xadrez lendário':which==='local'?'Dois jogadores':'Partida clássica';$('game-mode-tag').textContent=which==='crazy'?'LENDÁRIO':which==='local'?'LOCAL':'CLÁSSICO';$('top-name').textContent=which==='local'?'Jogador 2':'Adversário';$('top-avatar').textContent=which==='local'?'🧑':'🤖';$('ability-panel').style.display=which==='crazy'?'block':'none';}
 function newGame(){stopClock();game=new Chess();selected=null;legalTargets=[];flipped=false;lastMove=null;grades=[];clockSeconds=600;clockRunning=false;energy=3;powersUsed={};$('promotion').classList.remove('show');renderBoard();renderMoves();updateStatus();updateClocks();$('grade-summary').textContent='A classificação aparecerá após cada movimento. Não substitui análise de motor profissional.';$('energy-bar').style.width='100%';document.querySelectorAll('.ability').forEach(b=>b.disabled=false);if($('page-play').classList.contains('active'))startClock();}
 function renderBoard(){if(!game)return;const board=$('board');board.innerHTML='';const files=flipped?['h','g','f','e','d','c','b','a']:['a','b','c','d','e','f','g','h'];const ranks=flipped?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];const checkSq=game.in_check()?findKing(game.turn()):null;
@@ -215,7 +229,7 @@ function botMove(){if(!game||game.game_over()||game.turn()!=='b')return;let move
 function pieceValue(p){return ({p:1,n:3,b:3,r:5,q:9,k:99})[p]||0}
 function renderMoves(){let history=game.history();$('move-count').textContent=history.length+' lances';if(!history.length){$('moves').innerHTML='<div class="empty" style="padding:18px">Os lances aparecerão aqui.</div>';return}let out='';for(let i=0;i<history.length;i+=2){out+=`<div class="move-row"><span class="move-no">${Math.floor(i/2)+1}.</span><span class="move-san">${history[i]||''}</span><span class="move-san">${history[i+1]||''}</span></div>`}$('moves').innerHTML=out;$('moves').scrollTop=$('moves').scrollHeight}
 function updateStatus(){if(!game)return;let msg=game.in_check()?'XEQUE! Proteja seu rei.':game.turn()==='w'?'Sua vez de jogar.':'Vez do adversário.';let cls=game.in_check()?'warn':'';if(game.in_checkmate())msg='XEQUE-MATE!';if(game.in_stalemate())msg='Empate por afogamento.';if(game.in_draw())msg='Partida empatada.';$('game-status').textContent=msg;$('game-status').className='status '+cls;$('turn-chip').textContent=game.turn()==='w'?'BRANCAS':'PRETAS';$('turn-label').textContent=game.turn()==='w'?'Vez das brancas':'Vez das pretas'}
-function finishGame(){stopClock();let result=game.in_checkmate()?(game.turn()==='w'?'Vitória do adversário':'Você venceu!'): 'Empate';let s=stats();s.games++;if(result==='Você venceu!'){s.wins++;s.xp+=50}else s.xp+=10;saveStats(s);$('result-title').textContent=result;$('result-text').textContent=game.in_checkmate()?'Xeque-mate! A partida foi encerrada.':'A partida terminou empatada.';$('result-modal').classList.add('show');}
+function finishGame(){stopClock();let result=game.in_checkmate()?(game.turn()==='w'?'Vitória do adversário':'Você venceu!'): 'Empate';let s=stats();s.games++;if(result==='Você venceu!'){s.wins++;s.xp+=50}else s.xp+=10;saveStats(s);$('result-title').textContent=result;$('result-text').textContent=game.in_checkmate()?'Xeque-mate! A partida foi encerrada.':'A partida terminou empatada.';$('result-modal').classList.add('show');saveOnline(result);}
 function closeResult(){$('result-modal').classList.remove('show')}
 function undoMove(){if(!game||!game.history().length)return;game.undo();if(mode!=='local'&&game.turn()==='b'&&game.history().length)game.undo();grades=grades.slice(0,game.history().length);lastMove=null;selected=null;legalTargets=[];renderBoard();renderMoves();updateStatus();toast('Último lance desfeito.')}
 function flipBoard(){flipped=!flipped;renderBoard()}
@@ -233,6 +247,90 @@ function renderDaily(){let s=stats();$('daily-game-state').textContent=Math.min(
 function newQuiz(){showPage('quiz');quizAnswered=false;quizCount++;let q=questions[Math.floor(Math.random()*questions.length)];$('quiz-category').textContent=q[0];$('quiz-question').textContent=q[1];$('quiz-number').textContent='Pergunta '+quizCount;$('quiz-score').textContent=quizCorrect+' acertos';$('quiz-feedback').style.display='none';$('quiz-next').disabled=true;$('quiz-progress').style.width=((quizCount%10)*10||10)+'%';$('quiz-answers').innerHTML=q[2].map((a,i)=>`<button class="answer" onclick="answerQuiz(${i})">${String.fromCharCode(65+i)}. ${a}</button>`).join('');window.currentQ=q}
 function answerQuiz(index){if(quizAnswered)return;quizAnswered=true;let q=window.currentQ,buttons=[...$('quiz-answers').children];buttons.forEach((b,i)=>{b.disabled=true;if(i===q[3])b.classList.add('correct');else if(i===index)b.classList.add('wrong')});let ok=index===q[3];if(ok){quizCorrect++;let s=stats();s.quiz=(s.quiz||0)+1;s.xp+=5;saveStats(s)}$('quiz-score').textContent=quizCorrect+' acertos';$('quiz-feedback').style.display='block';$('quiz-feedback').className='status '+(ok?'good':'warn');$('quiz-feedback').textContent=(ok?'Resposta correta! ':'Não foi dessa vez. ')+q[4];$('quiz-next').disabled=false;renderDaily()}
 function resetStats(){if(confirm('Tem certeza que deseja zerar suas estatísticas neste navegador?')){localStorage.removeItem('cv_stats');renderStats();renderDaily();toast('Estatísticas zeradas.')}}
+
+/* ===== SUPABASE: conta, login e histórico ===== */
+const SUPABASE_URL='https://ynmiucfkjcpfdgvhvdaj.supabase.co';
+const SUPABASE_KEY='sb_publishable_fM8yBEhFDkZ-jUY9Jjh-ug_4BJUPKqe'; // chave pública: pode ficar no site
+let sb=null,me=null,profile=null,authTab='login';
+try{sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY)}catch(e){console.error('Supabase indisponível',e)}
+function esc(t){const d=document.createElement('div');d.textContent=t==null?'':String(t);return d.innerHTML}
+function authError(e){const m=(e&&e.message)||'';
+ if(/invalid login/i.test(m))return 'E-mail ou senha incorretos.';
+ if(/not confirmed/i.test(m))return 'Confirme seu e-mail antes de entrar (veja sua caixa de entrada).';
+ if(/already registered/i.test(m))return 'Este e-mail já tem cadastro. Tente entrar.';
+ if(/rate limit|too many/i.test(m))return 'Muitas tentativas. Aguarde alguns minutos.';
+ if(/password/i.test(m)&&/(short|least|weak)/i.test(m))return 'Senha fraca. Use pelo menos 8 caracteres.';
+ if(/valid email|invalid.*email/i.test(m))return 'E-mail inválido.';
+ return 'Algo deu errado: '+(m||'tente novamente.')}
+function authMsg(t,cls){const m=$('auth-msg');m.style.display=t?'block':'none';m.className='status '+(cls||'warn');m.textContent=t||''}
+function openAuth(tab){if(!sb){toast('Login indisponível no momento.');return}switchAuth(tab||'login');$('auth-modal').classList.add('show');setTimeout(()=>$(tab==='signup'?'auth-user':'auth-email').focus(),50)}
+function closeAuth(){$('auth-modal').classList.remove('show');authMsg('');$('auth-pass').value=''}
+function switchAuth(t){authTab=t;const s=t==='signup';$('auth-user').style.display=s?'block':'none';$('auth-title').textContent=s?'Criar conta':'Entrar';$('auth-submit').textContent=s?'Criar conta':'Entrar';$('auth-switch').textContent=s?'Já tenho conta':'Criar conta';$('auth-pass').autocomplete=s?'new-password':'current-password';$('auth-forgot').style.display=s?'none':'inline';authMsg('')}
+async function submitAuth(){
+ if(!sb)return;
+ const email=$('auth-email').value.trim(),pass=$('auth-pass').value,user=$('auth-user').value.trim(),btn=$('auth-submit');
+ if(!email||!pass){authMsg('Preencha e-mail e senha.');return}
+ btn.disabled=true;authMsg('');
+ try{
+  if(authTab==='signup'){
+   if(!/^[A-Za-z0-9_]{3,20}$/.test(user)){authMsg('Nome de usuário: 3 a 20 caracteres, só letras, números e _.');return}
+   if(pass.length<8){authMsg('A senha precisa ter pelo menos 8 caracteres.');return}
+   const {data:taken,error:e1}=await sb.from('profiles').select('id').ilike('username',user.replace(/_/g,'\\_')).limit(1);
+   if(e1)throw e1;
+   if(taken&&taken.length){authMsg('Esse nome de usuário já está em uso.');return}
+   const {data,error}=await sb.auth.signUp({email,password:pass,options:{data:{username:user},emailRedirectTo:location.origin}});
+   if(error)throw error;
+   if(data.session){closeAuth();toast('Conta criada! Bem-vindo, '+user+'.')}
+   else authMsg('Quase lá! Enviamos um link de confirmação para o seu e-mail.','good');
+  }else{
+   const {error}=await sb.auth.signInWithPassword({email,password:pass});
+   if(error)throw error;
+   closeAuth();toast('Login realizado!');
+  }
+ }catch(e){console.error(e);authMsg(authError(e))}
+ finally{btn.disabled=false}
+}
+async function forgotPassword(){
+ const email=$('auth-email').value.trim();
+ if(!email){authMsg('Digite seu e-mail acima e clique de novo.');return}
+ const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin});
+ if(error){authMsg(authError(error));return}
+ authMsg('Se esse e-mail tiver cadastro, enviamos um link para redefinir a senha.','good')}
+async function logout(){if(!sb)return;await sb.auth.signOut();toast('Você saiu da conta.')}
+async function loadProfile(){
+ if(!sb||!me){profile=null;renderStats();return}
+ const {data,error}=await sb.from('profiles').select('*').eq('id',me.id).maybeSingle();
+ if(error)console.error(error);
+ profile=data||null;renderStats()}
+function renderAccount(){
+ const box=$('account-info'),btn=$('auth-btn'),av=$('user-avatar');if(!box)return;
+ if(me&&profile){
+  btn.style.display='none';av.textContent=profile.username[0].toUpperCase();av.title=profile.username;
+  box.innerHTML=`<div class="list-card"><div><b>${esc(profile.username)}</b><div class="sub" style="font-size:11px">${esc(me.email)}</div></div><span class="mode-tag">${profile.rating} ELO</span></div><div class="sub" style="margin-top:10px">Vitórias ${profile.wins} · Derrotas ${profile.losses} · Empates ${profile.draws}</div><button class="btn danger small" style="margin-top:12px" onclick="logout()">Sair da conta</button>`;
+ }else if(me){
+  btn.style.display='none';av.textContent='…';box.innerHTML='<p class="sub">Carregando seu perfil...</p>';
+ }else{
+  btn.style.display='';av.textContent='?';av.title='';
+  box.innerHTML=`<p class="sub">Entre para salvar seu progresso na nuvem e aparecer no ranking.</p><div class="form-row" style="margin-top:12px"><button class="btn primary" onclick="openAuth('login')">Entrar</button><button class="btn ghost" onclick="openAuth('signup')">Criar conta</button></div>`;
+ }}
+async function saveOnline(result){
+ if(!sb||!me||mode==='local')return;
+ const r=result==='Você venceu!'?'win':game.in_checkmate()?'loss':'draw';
+ const {error}=await sb.rpc('record_game',{p_mode:mode,p_result:r,p_moves:game.history().length,p_pgn:game.pgn()});
+ if(error){console.error(error);toast('Não foi possível salvar a partida na sua conta.');return}
+ loadProfile()}
+if(sb){sb.auth.onAuthStateChange((ev,session)=>{
+ me=session?session.user:null;
+ setTimeout(async()=>{
+  await loadProfile();
+  if(ev==='PASSWORD_RECOVERY'){
+   const np=prompt('Digite sua nova senha (mínimo 8 caracteres):');
+   if(np&&np.length>=8){const {error}=await sb.auth.updateUser({password:np});toast(error?authError(error):'Senha alterada!')}
+   else if(np)toast('Senha muito curta.')
+  }
+ },0)})}
+/* ===== fim do bloco Supabase ===== */
+
 window.addEventListener('beforeunload',stopClock);
 renderStats();renderDaily();game=new Chess();renderBoard();renderMoves();updateStatus();
 try{let th=localStorage.getItem('cv_theme');if(th){$('board-theme').value=th;setTheme(th)}let ps=localStorage.getItem('cv_piece');if(ps){$('piece-style').value=ps;setPieceStyle(ps)}}catch(e){}
