@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#10151f">
 <title>Kingora — Xadrez para evoluir</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <style>
 :root{--bg:#0d121b;--panel:#151e2b;--panel2:#1b2737;--line:#2a394d;--text:#f2f5f9;--muted:#91a0b5;--accent:#7c5cff;--accent2:#31d6c2;--gold:#f3c969;--light:#e8edf4;--dark:#66809b;--danger:#ff637d;--good:#46d39a;--sq:clamp(38px, min(9.3vw, 10.5vh), 76px)}
@@ -530,20 +530,74 @@ const _onb=onb;
 onb=function(step){
   if(step!==1||!kOK)return _onb(step);
   $('onb').classList.add('show');
-  $('onb-card').innerHTML=`<div style="text-align:right;margin-bottom:8px"><select class="field lang-sel" onchange="setLang(this.value)" style="padding:6px 8px;font-size:12px;width:auto"><option value="pt">Português</option><option value="en">English</option><option value="es">Español</option></select></div><div class="eyebrow">BEM-VINDO À KINGORA</div><h1>Entre na sua conta</h1><p class="sub">Entre para jogar online, ter amigos e conversar. Seu progresso fica salvo neste dispositivo.</p><button class="btn primary" style="width:100%;margin-top:16px" onclick="kGoogle()">Entrar com Google</button><input class="field" id="lg-em" type="email" placeholder="E-mail" style="width:100%;margin:12px 0 8px"><input class="field" id="lg-pw" type="password" placeholder="Senha (mínimo 6 caracteres)" style="width:100%;margin-bottom:10px"><div style="display:flex;gap:8px"><button class="btn teal" style="flex:1" onclick="kMail()">Entrar</button><button class="btn" style="flex:1" onclick="kSignup()">Criar conta</button></div><button class="btn ghost" style="width:100%;margin-top:8px" onclick="onbLogin(1)">Continuar como convidado (sem online)</button>`;
+  $('onb-card').innerHTML=`<div style="text-align:right;margin-bottom:8px"><select class="field lang-sel" onchange="setLang(this.value)" style="padding:6px 8px;font-size:12px;width:auto"><option value="pt">Português</option><option value="en">English</option><option value="es">Español</option></select></div><div class="eyebrow">BEM-VINDO À KINGORA</div><h1>Entre na sua conta</h1><p class="sub">Entre para jogar online, ter amigos e conversar. Seu progresso fica salvo neste dispositivo.</p><button class="btn primary" id="k-google" style="width:100%;margin-top:16px" onclick="kGoogle()">Entrar com Google</button><input class="field" id="lg-em" type="email" autocomplete="email" placeholder="E-mail" style="width:100%;margin:12px 0 8px"><input class="field" id="lg-pw" type="password" autocomplete="current-password" placeholder="Senha (mínimo 6 caracteres)" style="width:100%;margin-bottom:10px"><div style="display:flex;gap:8px"><button class="btn teal" id="k-mail" style="flex:1" onclick="kMail()">Entrar</button><button class="btn" id="k-signup" style="flex:1" onclick="kSignup()">Criar conta</button></div><button class="btn ghost" style="width:100%;margin-top:8px" onclick="onbLogin(1)">Continuar como convidado (sem online)</button><p id="k-auth-msg" class="sub" role="status" style="margin-top:12px;min-height:18px"></p>`;
   const sel=document.querySelector('#onb-card .lang-sel');if(sel&&typeof lang!=='undefined')sel.value=lang;
 };
-async function kGoogle(){const {error}=await kSb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)toast(error.message)}
-async function kMail(){const {error}=await kSb.auth.signInWithPassword({email:$('lg-em').value.trim(),password:$('lg-pw').value});if(error)toast(error.message)}
-async function kSignup(){const {data,error}=await kSb.auth.signUp({email:$('lg-em').value.trim(),password:$('lg-pw').value});if(error)toast(error.message);else if(!data.session)toast('Conta criada! Confirme o e-mail e depois entre.')}
+
+function kAuthMessage(message){
+  const el=$('k-auth-msg');
+  if(el)el.textContent=message;
+  else toast(message);
+}
+function kAuthFields(){
+  const email=$('lg-em')?.value.trim()||'';
+  const password=$('lg-pw')?.value||'';
+  if(!kOK||!kSb){kAuthMessage('Não foi possível conectar ao serviço de login. Recarregue a página.');return null}
+  if(!email||!/^\\S+@\\S+\\.\\S+$/.test(email)){kAuthMessage('Digite um endereço de e-mail válido.');$('lg-em')?.focus();return null}
+  if(password.length<6){kAuthMessage('A senha precisa ter pelo menos 6 caracteres.');$('lg-pw')?.focus();return null}
+  return {email,password};
+}
+async function kGoogle(){
+  try{
+    if(!kSb){kAuthMessage('Serviço de login indisponível. Recarregue a página.');return}
+    kAuthMessage('Abrindo o Google…');
+    const redirectTo=location.href.split('#')[0].split('?')[0];
+    const {error}=await kSb.auth.signInWithOAuth({provider:'google',options:{redirectTo}});
+    if(error)kAuthMessage('Erro ao entrar com Google: '+error.message);
+  }catch(e){kAuthMessage('Falha no login Google: '+(e.message||e))}
+}
+async function kMail(){
+  const fields=kAuthFields();if(!fields)return;
+  const btn=$('k-mail');if(btn)btn.disabled=true;
+  kAuthMessage('Verificando seus dados…');
+  try{
+    const {data,error}=await kSb.auth.signInWithPassword(fields);
+    if(error)kAuthMessage('Não foi possível entrar: '+error.message);
+    else if(data?.session)await kOnSession(data.session.user);
+    else kAuthMessage('Login realizado. Aguarde…');
+  }catch(e){kAuthMessage('Falha ao entrar: '+(e.message||e))}
+  finally{if(btn)btn.disabled=false}
+}
+async function kSignup(){
+  const fields=kAuthFields();if(!fields)return;
+  const btn=$('k-signup');if(btn)btn.disabled=true;
+  kAuthMessage('Criando sua conta…');
+  try{
+    const redirectTo=location.href.split('#')[0].split('?')[0];
+    const {data,error}=await kSb.auth.signUp({email:fields.email,password:fields.password,options:{emailRedirectTo:redirectTo}});
+    if(error)kAuthMessage('Não foi possível criar a conta: '+error.message);
+    else if(data?.session)await kOnSession(data.session.user);
+    else kAuthMessage('Conta criada! Verifique sua caixa de entrada e confirme o e-mail. Depois volte aqui e entre com sua senha.');
+  }catch(e){kAuthMessage('Falha ao criar a conta: '+(e.message||e))}
+  finally{if(btn)btn.disabled=false}
+}
 
 const _lo=logout;
 logout=function(){kLeave();if(kOK&&kMe)kSb.auth.signOut();_lo()};
 
 async function kEnsureProfile(){
-  let {data:p}=await kSb.from('profiles').select('username').eq('id',kMe.id).maybeSingle();
-  if(!p){const md=kMe.user_metadata||{};const n=(md.full_name||md.name||(kMe.email||'jogador').split('@')[0])+'#'+kMe.id.slice(0,4);await kSb.from('profiles').insert({id:kMe.id,username:n,avatar_url:md.avatar_url||md.picture||null});p={username:n}}
-  kName=p.username;kNames[kMe.id]=kName;
+  const md=kMe.user_metadata||{};
+  const fallback=((md.full_name||md.name||(kMe.email||'jogador').split('@')[0])+'#'+kMe.id.slice(0,4)).slice(0,40);
+  try{
+    const {data:p,error}=await kSb.from('profiles').select('username').eq('id',kMe.id).maybeSingle();
+    if(!error&&p?.username)kName=p.username;
+    else{
+      kName=fallback;
+      const {error:insertError}=await kSb.from('profiles').upsert({id:kMe.id,username:kName,avatar_url:md.avatar_url||md.picture||null},{onConflict:'id'});
+      if(insertError)console.warn('Kingora: não foi possível salvar o perfil:',insertError.message);
+    }
+  }catch(e){console.warn('Kingora: perfil remoto indisponível:',e);kName=fallback}
+  kNames[kMe.id]=kName;
 }
 async function kOnSession(u){
   if(kOnl){if(kOnl.ch)kSb.removeChannel(kOnl.ch);kOnl=null;if(mode==='online')mode='bot'}
@@ -728,8 +782,34 @@ startGame=function(w){
 
 /* ---------- Início ---------- */
 if(kOK){
-  kSb.auth.onAuthStateChange((ev,s)=>{const u=s&&s.user;if((u&&u.id)===(kMe&&kMe.id))return;setTimeout(()=>kOnSession(u),0)});
-  if(!prof().onboarded&&!prof().logged)onb(1);
+  let kSessionHandled='';
+  const kHandleSession=async(session)=>{
+    const user=session?.user||null;
+    const id=user?.id||'';
+    if(id===kSessionHandled)return;
+    kSessionHandled=id;
+    try{await kOnSession(user)}
+    catch(e){
+      console.error('Kingora: erro ao restaurar sessão:',e);
+      if(user){
+        kMe=user;
+        const p=prof();p.logged=1;saveProf(p);
+        $('onb').classList.remove('show');
+        toast('Você entrou, mas não foi possível carregar todos os dados do perfil.');
+      }
+    }
+  };
+  kSb.auth.onAuthStateChange((event,session)=>{
+    if(event==='SIGNED_OUT'){kSessionHandled='';kOnSession(null);return}
+    if(session?.user)setTimeout(()=>kHandleSession(session),0);
+  });
+  kSb.auth.getSession().then(({data,error})=>{
+    if(error)console.warn('Kingora: não foi possível recuperar a sessão:',error.message);
+    kHandleSession(data?.session||null);
+  }).catch(e=>console.error('Kingora: falha ao recuperar sessão:',e));
+  if(!prof().onboarded&&!prof().logged)setTimeout(()=>onb(1),0);
+}else if(!prof().onboarded&&!prof().logged){
+  setTimeout(()=>onb(1),0);
 }
 </script>
 </body></html>
