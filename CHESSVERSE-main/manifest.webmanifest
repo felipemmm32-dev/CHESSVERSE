@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "Kingora — Xadrez para evoluir",
+  "short_name": "Kingora",
+  "description": "Jogue xadrez online, contra o bot e com amigos. Treine com treinadores, resolva problemas táticos e evolua seu Elo.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0d121b",
+  "theme_color": "#10151f",
+  "categories": ["games", "board", "education"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

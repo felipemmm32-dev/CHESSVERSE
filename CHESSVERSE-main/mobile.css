@@ -1,0 +1,24 @@
+/* Modo partida + revisão animada */
+.kcap{display:flex;flex-wrap:wrap;min-height:16px}.kcap .piece{width:16px;height:16px;margin-right:-3px}.kcap svg{width:100%;height:100%}.kcap b{font-size:11px;margin-left:8px}
+.playerbar{height:auto;min-height:47px}
+body.km-play #page-play .play-head>div:first-child,body.km-play #game-mode-tag,body.km-play .board-footer,body.km-play #page-play .game-side>.panel{display:none}
+body.km-play #page-play .game-side>.panel:nth-child(2){display:block}
+body.km-play.km-more #page-play .game-side>.panel:not([style*="none"]),body.km-puzzle #page-play .game-side>.panel:first-child{display:block}
+body.km-play #draw-box[style*="block"],body.km-play #rm-box[style*="block"]{display:block!important;order:-1}
+.dragpiece{z-index:600!important}#result-modal{z-index:700}
+@media(max-width:900px){
+body.km-play{overflow:hidden;overscroll-behavior:none}
+body.km-play #page-play{position:fixed;inset:0;z-index:500;background:var(--bg);display:flex;flex-direction:column;gap:6px;animation:none;padding:calc(6px + env(safe-area-inset-top)) 8px calc(6px + env(safe-area-inset-bottom))}
+body.km-play .play-head{margin:0;justify-content:flex-end;flex-wrap:wrap}
+body.km-play .game-layout{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}
+body.km-play .board-column{flex:none;width:100%;max-width:max(240px,calc(100dvh - 290px));margin:0 auto}
+body.km-play .game-side{display:flex;flex:1;min-height:90px;overflow-y:auto;overscroll-behavior:contain;gap:6px}
+body.km-play .game-side>.panel{flex:none;padding:10px}
+}
+#kr{position:fixed;inset:0;z-index:800;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;padding:calc(10px + env(safe-area-inset-top)) 10px calc(16px + env(safe-area-inset-bottom))}
+#kr>div{max-width:min(480px,62dvh);min-width:260px;margin:0 auto;display:flex;flex-direction:column;gap:9px}
+#kr-board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1}
+#kr-board>i{position:relative;aspect-ratio:1;min-width:0}#kr-board .piece{position:absolute;inset:3%;z-index:2}#kr-board svg{width:100%;height:100%;overflow:visible}
+#kr-board .l{background:var(--light)}#kr-board .d{background:var(--dark)}#kr-board .h{box-shadow:inset 0 0 0 4px #f3d76b}
+.kr-row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.kr-row .btn{min-height:44px;flex:1}
+#kr-text{min-height:120px;padding:12px;line-height:1.5;background:var(--panel);border:1px solid var(--line);border-radius:11px;font-size:14px}
