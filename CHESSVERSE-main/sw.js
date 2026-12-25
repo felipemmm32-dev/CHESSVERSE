@@ -2,7 +2,7 @@
    - O app abre offline (bot, treinadores, problemas funcionam sem internet).
    - Supabase (login, partidas, chat) NUNCA é guardado em cache.
    - Ao publicar uma versão nova do site, mude o número em CACHE para forçar a atualização. */
-const CACHE = 'kingora-v4';
+const CACHE = 'kingora-v5';
 const CORE = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/mobile.js', '/mobile.css'];
 const CDN = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com'];
 

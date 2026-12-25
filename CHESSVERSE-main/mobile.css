@@ -1,20 +1,27 @@
 /* Modo partida + revisão animada */
 .kcap{display:flex;flex-wrap:wrap;min-height:16px}.kcap .piece{width:16px;height:16px;margin-right:-3px}.kcap svg{width:100%;height:100%}.kcap b{font-size:11px;margin-left:8px}
 .playerbar{height:auto;min-height:47px}
-body.km-play #page-play .play-head>div:first-child,body.km-play #game-mode-tag,body.km-play .board-footer,body.km-play #page-play .game-side>.panel{display:none}
-body.km-play #page-play .game-side>.panel:nth-child(2){display:block}
-body.km-play.km-more #page-play .game-side>.panel:not([style*="none"]),body.km-puzzle #page-play .game-side>.panel:first-child{display:block}
-body.km-play #draw-box[style*="block"],body.km-play #rm-box[style*="block"]{display:block!important;order:-1}
-.dragpiece{z-index:600!important}#result-modal{z-index:700}
-@media(max-width:900px){
+/* partida em uma tela só: jogadores, peças comidas, tabuleiro e histórico */
 body.km-play{overflow:hidden;overscroll-behavior:none}
-body.km-play #page-play{position:fixed;inset:0;z-index:500;background:var(--bg);display:flex;flex-direction:column;gap:6px;animation:none;padding:calc(6px + env(safe-area-inset-top)) 8px calc(6px + env(safe-area-inset-bottom))}
-body.km-play .play-head{margin:0;justify-content:flex-end;flex-wrap:wrap}
-body.km-play .game-layout{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}
-body.km-play .board-column{flex:none;width:100%;max-width:max(240px,calc(100dvh - 290px));margin:0 auto}
-body.km-play .game-side{display:flex;flex:1;min-height:90px;overflow-y:auto;overscroll-behavior:contain;gap:6px}
-body.km-play .game-side>.panel{flex:none;padding:10px}
+body.km-play #page-play{position:fixed;inset:0;z-index:500;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;animation:none;padding:calc(4px + env(safe-area-inset-top)) 6px calc(4px + env(safe-area-inset-bottom))}
+body.km-play .play-head{margin:0 0 4px;justify-content:flex-end}
+body.km-play .play-head>div:first-child,body.km-play #game-mode-tag,body.km-play #btn-draw,body.km-play #btn-resign,body.km-play .board-footer,body.km-play .game-side>.panel{display:none}
+body.km-play .game-layout{display:flex;flex-direction:column;gap:5px;flex:1;min-height:0}
+body.km-play .board-column{flex:none;width:100%;max-width:max(200px,calc(100dvh - 245px));margin:0 auto}
+body.km-play .game-side{display:flex;flex-direction:column;gap:5px;flex:1;min-height:0;overflow:hidden;width:100%;max-width:640px;margin:0 auto}
+body.km-play .game-side>.panel:nth-child(2){display:flex;flex-direction:column;flex:1;min-height:0;padding:6px 10px;overflow:hidden}
+body.km-play .game-side .panel-title{display:none}
+body.km-play #moves{display:flex;flex-wrap:wrap;align-content:flex-start;gap:2px 14px;flex:1;min-height:0;height:auto;max-height:none;overflow:hidden;font-size:13px}
+body.km-play #moves .move-row{display:flex;gap:6px;padding:1px 0;border:0}
+body.km-puzzle #page-play .game-side>.panel:first-child{display:block}
+body.km-puzzle #page-play .game-side>.panel:first-child :is(.panel-title,.controls,#coach-say){display:none}
+body.km-play #draw-box[style*="block"],body.km-play #rm-box[style*="block"]{display:block!important;order:-1;padding:8px}
+@media(orientation:landscape){
+body.km-play .game-layout{flex-direction:row;justify-content:center}
+body.km-play .board-column{max-width:calc(100dvh - 165px);min-width:200px;margin:0}
+body.km-play .game-side{max-width:300px;min-width:150px;margin:0}
 }
+.dragpiece{z-index:600!important}#result-modal{z-index:700}
 #kr{position:fixed;inset:0;z-index:800;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;padding:calc(10px + env(safe-area-inset-top)) 10px calc(16px + env(safe-area-inset-bottom))}
 #kr>div{max-width:min(480px,62dvh);min-width:260px;margin:0 auto;display:flex;flex-direction:column;gap:9px}
 #kr-board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1}

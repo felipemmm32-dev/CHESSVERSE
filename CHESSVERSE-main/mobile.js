@@ -21,17 +21,21 @@ function caps(){
 }
 const _rb=renderBoard;renderBoard=function(){_rb();caps()};
 
+const _rm=renderMoves;renderMoves=function(){
+  _rm();const box=$('moves');if(!body.classList.contains('km-play'))return;
+  const rows=box.querySelectorAll('.move-row');
+  for(let i=0;i<rows.length-1&&box.scrollHeight>box.clientHeight+1;i++)rows[i].remove();
+};
+
 /* modo partida: sem rolagem da página */
 let lock=null;
 const _sp=showPage;showPage=function(n){
   _sp(n);const on=n==='play';
-  body.classList.toggle('km-play',on);body.classList.remove('km-more');
+  body.classList.toggle('km-play',on);
+  if(on)$('moves').scrollTop=$('moves').scrollHeight;
   if(on)navigator.wakeLock?.request('screen').then(l=>lock=l).catch(()=>{});
   else{lock?.release().catch(()=>{});lock=null}
 };
-const more=document.createElement('button');more.className='btn small ghost';more.textContent='⋯ Mais';
-more.onclick=()=>body.classList.toggle('km-more');
-document.querySelector('#page-play .play-head>div:last-child').prepend(more);
 
 /* arraste interrompido pelo sistema não deixa peça presa */
 window.addEventListener('pointercancel',()=>{try{drag=null}catch(e){}document.querySelectorAll('.dragpiece').forEach(e=>e.remove());if(game)renderBoard()});
